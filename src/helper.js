@@ -51,7 +51,14 @@ export const checks = [
     id: 'issue-templates',
     category: 'Community',
     label: 'Issue templates',
-    matches: ['.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/feature_request.md', '.github/ISSUE_TEMPLATE/config.yml'],
+    matches: [
+      '.github/ISSUE_TEMPLATE/',
+      '.github/ISSUE_TEMPLATE/bug_report.md',
+      '.github/ISSUE_TEMPLATE/feature_request.md',
+      '.github/ISSUE_TEMPLATE/bug_report.yml',
+      '.github/ISSUE_TEMPLATE/feature_request.yml',
+      '.github/ISSUE_TEMPLATE/config.yml',
+    ],
     why: 'Collects consistent information without maintainer back-and-forth.',
     policyTodo: 'Add bug, feature, documentation, and good-first-issue templates.',
   },
@@ -116,8 +123,161 @@ export const currentGuidance = [
   }
 ];
 
-const normalize = (value) => value.toLowerCase().trim();
+const normalize = (value) => String(value ?? '').toLowerCase().trim().replace(/\\/g, '/');
 const roadmapCategories = ['Documentation', 'Accessibility', 'Security', 'Community', 'Demo quality'];
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Escape a value for safe interpolation into HTML text or attribute context.
+ * Every value that reaches innerHTML must go through this function.
+ */
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[character]));
+}
+
+/**
+ * Normalise a pasted file/label list: accept arrays or comma/newline strings,
+ * trim, drop blanks, de-duplicate case-insensitively, and cap the size so a
+ * pasted wall of text cannot freeze the page.
+ */
+export function normalizeFileList(files) {
+  const raw = Array.isArray(files) ? files : String(files ?? '').split(/[\n,]/);
+  const seen = new Set();
+  const result = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'string' && typeof entry !== 'number') continue;
+    const value = String(entry).trim().slice(0, 200);
+    if (!value) continue;
+    const key = normalize(value);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(value);
+    if (result.length >= 500) break;
+  }
+  return result;
+}
+
+export function clampLimit(value, fallback = 5, max = 20) {
+  const parsed = value === undefined || value === null || value === '' ? NaN : Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.trunc(parsed), 1), max);
+}
+
+export function getRoadmapCategories() {
+  return [...roadmapCategories];
+}
+
+const MAX_QUERY_LENGTH = 80;
+const MAX_PROJECT_NAME_LENGTH = 80;
+const FILTER_STATUSES = ['all', 'todo', 'complete'];
+
+function normalizeProjectName(value, fallback = 'Open-source project') {
+  return String(value ?? '').trim().slice(0, MAX_PROJECT_NAME_LENGTH) || fallback;
+}
+
+/**
+ * Normalise filter input from URL params or UI controls into a canonical shape.
+ * Unknown categories/statuses fall back to "all" so stale bookmarks never
+ * break the page or widen results unexpectedly.
+ */
+function normalizeFilters(filters) {
+  const value = filters && typeof filters === 'object' ? filters : {};
+  const query = String(value.query ?? '').trim().slice(0, MAX_QUERY_LENGTH);
+  const rawCategory = normalize(value.category ?? 'all');
+  let category = 'all';
+  if (rawCategory && rawCategory !== 'all') {
+    const slugged = rawCategory.replace(/\s+/g, '-');
+    category = roadmapCategories.find((item) => {
+      const normalized = normalize(item);
+      return normalized === rawCategory || normalized.replace(/\s+/g, '-') === slugged;
+    }) || 'all';
+  }
+  const rawStatus = normalize(value.status ?? 'all');
+  const status = FILTER_STATUSES.includes(rawStatus) ? rawStatus : 'all';
+  return { query, category, status };
+}
+
+export function parseFilters(search = '') {
+  const params = new URLSearchParams(String(search ?? '').replace(/^\?/, ''));
+  return normalizeFilters({
+    query: params.get('q') ?? '',
+    category: params.get('category') ?? 'all',
+    status: params.get('status') ?? 'all',
+  });
+}
+
+export function buildFilterQuery(filters = {}) {
+  const active = normalizeFilters(filters);
+  const params = new URLSearchParams();
+  if (active.query) params.set('q', active.query);
+  if (active.category !== 'all') params.set('category', active.category);
+  if (active.status !== 'all') params.set('status', active.status);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export function filterRoadmap(roadmap, filters = {}) {
+  const active = normalizeFilters(filters);
+  const tokens = active.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const groups = Array.isArray(roadmap) ? roadmap : [];
+  return groups
+    .filter((group) => active.category === 'all' || normalize(group?.category) === normalize(active.category))
+    .map((group) => ({
+      ...group,
+      items: (Array.isArray(group?.items) ? group.items : []).filter((item) => {
+        if (active.status !== 'all' && item?.status !== active.status) return false;
+        if (!tokens.length) return true;
+        const haystack = [item?.id, item?.title, item?.why, ...(item?.labels || []), ...(item?.acceptanceCriteria || [])]
+          .map((part) => normalize(part))
+          .join(' ');
+        return tokens.every((token) => haystack.includes(token));
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+export function filterIssues(issues, filters = {}) {
+  const active = normalizeFilters(filters);
+  const tokens = active.query.toLowerCase().split(/\s+/).filter(Boolean);
+  return (Array.isArray(issues) ? issues : []).filter((issue) => {
+    if (active.category !== 'all' && normalize(issue?.category) !== normalize(active.category)) return false;
+    if (!tokens.length) return true;
+    const haystack = [issue?.id, issue?.title, issue?.body, ...(issue?.labels || [])]
+      .map((part) => normalize(part))
+      .join(' ');
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+export function buildShareUrl(locationLike, filters = {}, targetId = '') {
+  const origin = String(locationLike?.origin ?? '').replace(/^null$/i, '');
+  const pathname = String(locationLike?.pathname || '/');
+  const safePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const search = buildFilterQuery(filters);
+  const id = String(targetId || '');
+  const hash = /^[a-z0-9-]{1,80}$/.test(id) ? `#${id}` : '';
+  return `${origin}${safePath}${search}${hash}`;
+}
+
+export function buildDownloadFilename(projectName, suffix = 'launch-pack') {
+  const slug = String(projectName ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  const cleanSuffix = String(suffix ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  return `${slug || 'open-access-uk'}-${cleanSuffix || 'export'}.md`;
+}
 
 export const fileListPresets = [
   {
@@ -167,20 +327,35 @@ export const fileListPresets = [
   },
 ];
 
+function matchesSignal(file, needle) {
+  const normalizedFile = normalize(file);
+  const normalizedNeedle = normalize(needle);
+  if (!normalizedFile || !normalizedNeedle) return false;
+  const needlePath = normalizedNeedle.replace(/\/+$/, '');
+  if (normalizedFile === needlePath) return true;
+  if (normalizedFile.endsWith(`/${needlePath}`)) return true;
+  if (normalizedFile.startsWith(`${needlePath}/`)) return true;
+  // Labels and README clues (e.g. "good first issue") are matched as whole
+  // words so "demo" does not match "demolition.md".
+  if (!normalizedNeedle.includes('.') && !normalizedNeedle.includes('/')) {
+    const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegex(normalizedNeedle)}([^a-z0-9]|$)`);
+    return pattern.test(normalizedFile);
+  }
+  return false;
+}
+
 function hasMatch(files, check) {
-  const normalizedFiles = files.map(normalize);
-  return check.matches.some((needle) => {
-    const normalizedNeedle = normalize(needle);
-    return normalizedFiles.some((file) => file === normalizedNeedle || file.includes(normalizedNeedle));
-  });
+  const list = Array.isArray(files) ? files : [files];
+  return check.matches.some((needle) => list.some((file) => matchesSignal(file, needle)));
 }
 
 export function analyzeRepoReadiness(files) {
   const present = [];
   const missing = [];
+  const list = normalizeFileList(files);
 
   for (const check of checks) {
-    const target = hasMatch(files, check) ? present : missing;
+    const target = hasMatch(list, check) ? present : missing;
     target.push(check);
   }
 
@@ -203,6 +378,8 @@ export function scoreRepoReadiness(files) {
 export function suggestGoodFirstIssues(files) {
   const analysis = analyzeRepoReadiness(files);
   const suggestions = analysis.missing.map((check) => ({
+    id: check.id,
+    category: check.category,
     title: `Add ${check.label} contributor guidance`,
     labels: ['good first issue', 'documentation'],
     body: `${check.why} Suggested task: ${check.policyTodo}`,
@@ -210,11 +387,15 @@ export function suggestGoodFirstIssues(files) {
 
   suggestions.push(
     {
+      id: 'starter-issues',
+      category: 'Community',
       title: 'Write three small starter issues from the roadmap',
       labels: ['good first issue', 'help wanted'],
       body: 'Create beginner-safe issues with context, changed files, acceptance criteria, and test commands.',
     },
     {
+      id: 'demo-walkthrough',
+      category: 'Documentation',
       title: 'Add a no-backend demo walkthrough to the README',
       labels: ['good first issue', 'documentation'],
       body: 'Document how to open the static demo, what to click first, and how to verify the browser-only workflow.',
@@ -259,6 +440,9 @@ export function buildMaintainerRoadmap(files) {
 }
 
 export function buildIssueMarkdown(item) {
+  if (!item || typeof item !== 'object' || !item.title) return '';
+  const labels = Array.isArray(item.labels) ? item.labels : [];
+  const acceptanceCriteria = Array.isArray(item.acceptanceCriteria) ? item.acceptanceCriteria : [];
   return [
     '## Summary',
     item.title,
@@ -267,21 +451,23 @@ export function buildIssueMarkdown(item) {
     item.why,
     '',
     '## Acceptance criteria',
-    ...item.acceptanceCriteria.map((criterion) => `- [ ] ${criterion}`),
+    ...acceptanceCriteria.map((criterion) => `- [ ] ${criterion}`),
     '',
     '## Suggested labels',
-    `Labels: ${item.labels.join(', ')}`,
+    `Labels: ${labels.join(', ')}`,
   ].join('\n');
 }
 
 export function buildCategoryIssueMarkdown(group) {
-  const categoryLabel = group.category.toLowerCase().replace(/\s+/g, '-');
+  if (!group || typeof group !== 'object') return '';
+  const items = Array.isArray(group.items) ? group.items : [];
+  const categoryLabel = String(group.category || 'General').toLowerCase().replace(/\s+/g, '-');
   return [
     `## ${group.category} starter backlog`,
     `${group.complete}/${group.total} maintainer signals are already present. Use this issue to split or track beginner-safe improvements in this category.`,
     '',
     '## Recommendations',
-    ...group.items.map((item) => `- [ ] ${item.title}`),
+    ...items.map((item) => `- [ ] ${item.title}`),
     '',
     '## Acceptance criteria',
     '- [ ] Each selected task has a clear owner, changed files, and verification command',
@@ -293,12 +479,12 @@ export function buildCategoryIssueMarkdown(group) {
 }
 
 export function buildContributorOnboardingPack(files, options = {}) {
-  const projectName = String(options.projectName || 'Open-source project').trim() || 'Open-source project';
+  const projectName = normalizeProjectName(options.projectName, 'Open-source project');
   const roadmap = buildMaintainerRoadmap(files);
   const todoItems = roadmap
     .flatMap((group) => group.items.map((item) => ({ ...item, category: group.category })))
     .filter((item) => item.status === 'todo');
-  const starterSequence = todoItems.slice(0, Number(options.limit || 5)).map((item, index) => ({
+  const starterSequence = todoItems.slice(0, clampLimit(options.limit, 5, 20)).map((item, index) => ({
     step: index + 1,
     title: item.title,
     category: item.category,
@@ -352,9 +538,9 @@ export function buildContributorOnboardingPack(files, options = {}) {
 }
 
 export function buildMaintainerLaunchPack(files, options = {}) {
-  const projectName = String(options.projectName || 'Open-source project').trim() || 'Open-source project';
+  const projectName = normalizeProjectName(options.projectName, 'Open-source project');
   const analysis = analyzeRepoReadiness(files);
-  const onboarding = buildContributorOnboardingPack(files, { projectName, limit: options.limit || 5 });
+  const onboarding = buildContributorOnboardingPack(files, { projectName, limit: options.limit });
   const roadmap = buildMaintainerRoadmap(files);
   const missingLabels = [...new Set(
     roadmap.flatMap((group) => group.items)

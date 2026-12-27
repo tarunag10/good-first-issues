@@ -1,0 +1,77 @@
+{
+  "suite": "markdown",
+  "cases": [
+    {
+      "id": "launch-pack-contract-sections",
+      "check": "markdown-contract",
+      "files": ["README.md", "LICENSE"],
+      "projectName": "Civic Repairs",
+      "sections": [
+        "# Civic Repairs contributor onboarding pack",
+        "Readiness score:",
+        "## Suggested first issue",
+        "## Beginner-safe issue sequence",
+        "## Maintainer note",
+        "## Launch checklist",
+        "## Current source notes",
+        "## Suggested labels",
+        "## Contributor onboarding",
+        "Generated locally in the browser. Nothing was sent to a server."
+      ]
+    },
+    {
+      "id": "markdown-is-invariant-to-file-order-and-duplicates",
+      "check": "markdown-invariant",
+      "filesA": ["README.md", "LICENSE", "index.html"],
+      "filesB": ["index.html", "license", "README.md", "README.md"],
+      "projectName": "Civic Repairs"
+    },
+    {
+      "id": "default-pack-limit-is-five",
+      "check": "pack-limit",
+      "files": ["README.md"],
+      "projectName": "Civic Repairs",
+      "limit": 5,
+      "min": 5,
+      "max": 5
+    },
+    {
+      "id": "large-pack-limit-is-capped",
+      "check": "pack-limit",
+      "files": ["README.md"],
+      "projectName": "Civic Repairs",
+      "limit": 500,
+      "min": 1,
+      "max": 20
+    },
+    {
+      "id": "zero-pack-limit-still-yields-one-step",
+      "check": "pack-limit",
+      "files": ["README.md"],
+      "projectName": "Civic Repairs",
+      "limit": 0,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "blank-project-name-falls-back",
+      "check": "pack-title",
+      "files": ["README.md"],
+      "projectName": "   ",
+      "expect": "Open-source project"
+    },
+    {
+      "id": "project-name-is-trimmed",
+      "check": "pack-title",
+      "files": ["README.md"],
+      "projectName": "  Civic Repairs  ",
+      "expect": "Civic Repairs"
+    },
+    {
+      "id": "markdown-builder-guards-missing-input",
+      "check": "markdown-empty",
+      "input": null,
+      "expect": ""
+    }
+  ]
+}

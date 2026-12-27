@@ -1,0 +1,111 @@
+{
+  "suite": "filters-and-sharing",
+  "cases": [
+    {
+      "id": "filter-query-roundtrip",
+      "check": "filter-roundtrip",
+      "search": "?q=security+policy&category=demo-quality&status=todo",
+      "expect": {
+        "query": "security policy",
+        "category": "Demo quality",
+        "status": "todo"
+      },
+      "query": "?q=security+policy&category=Demo+quality&status=todo"
+    },
+    {
+      "id": "stale-filter-values-fall-back",
+      "check": "filter-roundtrip",
+      "search": "?category=Unknown&status=done&q=",
+      "expect": {
+        "query": "",
+        "category": "all",
+        "status": "all"
+      },
+      "query": ""
+    },
+    {
+      "id": "category-filter-narrows-roadmap",
+      "check": "roadmap-filter",
+      "files": ["README.md"],
+      "filters": { "category": "Security" },
+      "expectedIds": ["security"]
+    },
+    {
+      "id": "query-filter-narrows-roadmap",
+      "check": "roadmap-filter",
+      "files": ["README.md"],
+      "filters": { "query": "accessibility statement" },
+      "expectedIds": ["accessibility"]
+    },
+    {
+      "id": "status-complete-hides-todo-items",
+      "check": "roadmap-filter",
+      "files": ["README.md"],
+      "filters": { "status": "complete" },
+      "expectedIds": ["readme"]
+    },
+    {
+      "id": "category-filter-narrows-issue-suggestions",
+      "check": "issue-filter",
+      "files": ["README.md"],
+      "filters": { "category": "Security" },
+      "expectedIds": ["security"]
+    },
+    {
+      "id": "query-filter-narrows-issue-suggestions",
+      "check": "issue-filter",
+      "files": [
+        "README.md",
+        "LICENSE",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        "ACCESSIBILITY.md",
+        "index.html",
+        "docs/getting-started.md"
+      ],
+      "filters": { "query": "no-backend demo" },
+      "expectedIds": ["demo-walkthrough"]
+    },
+    {
+      "id": "share-url-keeps-filters-and-safe-anchor",
+      "check": "share-url",
+      "location": {
+        "origin": "https://good-first-issues.vercel.app",
+        "pathname": "/"
+      },
+      "filters": {
+        "query": "security",
+        "category": "Security",
+        "status": "todo"
+      },
+      "targetId": "rec-security",
+      "expect": "https://good-first-issues.vercel.app/?q=security&category=Security&status=todo#rec-security"
+    },
+    {
+      "id": "share-url-drops-unsafe-anchor",
+      "check": "share-url",
+      "location": {
+        "origin": "https://good-first-issues.vercel.app",
+        "pathname": "/"
+      },
+      "filters": {},
+      "targetId": "bad id\" onclick=\"x",
+      "expect": "https://good-first-issues.vercel.app/"
+    },
+    {
+      "id": "download-filename-is-a-safe-slug",
+      "check": "download-name",
+      "projectName": "Open Access UK repo",
+      "suffix": "launch-pack",
+      "expect": "open-access-uk-repo-launch-pack.md"
+    },
+    {
+      "id": "download-filename-strips-markup",
+      "check": "download-name",
+      "projectName": "  <script> alert(1) </script> ",
+      "suffix": "launch-pack",
+      "expect": "script-alert-1-script-launch-pack.md"
+    }
+  ]
+}
