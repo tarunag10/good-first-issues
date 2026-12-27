@@ -4,14 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Open Source Maintainer Helper</title>
+  <meta name="description" content="Audit open-source maintainer signals and generate contributor-friendly good-first issues, onboarding packs and launch packs. Runs entirely in the browser.">
+  <meta name="theme-color" content="#03070c">
+  <link rel="canonical" href="https://good-first-issues.vercel.app/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Open Source Maintainer Helper",
+    "description": "Audit open-source maintainer signals and generate contributor-friendly good-first issues, onboarding packs and launch packs.",
+    "url": "https://good-first-issues.vercel.app/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "GBP"
+    },
+    "license": "https://opensource.org/license/mit"
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="topbar">
     <a class="brand" href="index.html">Open Access UK</a>
     <nav aria-label="Primary"><a href="#tool">Tool</a><a href="#guidance">Guidance</a><a href="#contribute">Contribute</a></nav>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div>
         <h1>Open Source Maintainer Helper</h1>
@@ -21,7 +45,7 @@
           <a class="button secondary" href="https://github.com/tarunag10/good-first-issues">View GitHub</a>
         </div>
       </div>
-      <div class="product-panel" aria-label="Maintainer helper product preview">
+      <div class="product-panel" role="img" aria-label="Maintainer helper product preview">
         <div class="mini-window">
           <span>Repository readiness</span>
           <strong>README · SECURITY · accessibility · roadmap</strong>
@@ -43,10 +67,62 @@
         <article class="card"><h3>Project health</h3><p>Save file-list examples locally and reuse presets for common repo states.</p></article>
       </div>
     </section>
-    <section id="tool" class="grid"><div class="panel"><label for="files">Repository files, labels, or README clues</label><textarea id="files" aria-describedby="file-help">README.md
+    <section id="tool" class="grid">
+      <div class="panel">
+        <label for="files">Repository files, labels, or README clues</label>
+        <textarea id="files" aria-describedby="file-help">README.md
 LICENSE
-CONTRIBUTING.md</textarea><p id="file-help">Paste one file, label, or visible project signal per line. Everything runs in this page.</p><button id="sample" type="button">Load sample signals</button><div id="presets" class="preset-list"></div><div id="saved-examples" class="preset-list" aria-live="polite"></div></div><div id="output" class="preview" aria-live="polite"></div></section>
-    <section id="guidance" class="footer-band"><h2>Current open-source guidance</h2><div id="current-guidance" class="cards" aria-label="Current open-source guidance sources"></div></section>
+CONTRIBUTING.md</textarea>
+        <p id="file-help" class="hint">Paste one file, label, or visible project signal per line. Everything runs in this page.</p>
+        <button id="sample" type="button">Load sample signals</button>
+        <form id="filters" class="filter-row" role="search" aria-label="Filter roadmap tasks and issue suggestions">
+          <div class="field">
+            <label for="filter-query">Search tasks</label>
+            <input id="filter-query" name="q" type="search" autocomplete="off" aria-controls="output">
+          </div>
+          <div class="field">
+            <label for="filter-category">Category</label>
+            <select id="filter-category" name="category" aria-controls="output">
+              <option value="all">All categories</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" name="status" aria-controls="output">
+              <option value="all">All tasks</option>
+              <option value="todo">To do</option>
+              <option value="complete">Done</option>
+            </select>
+          </div>
+          <button id="clear-filters" type="button" class="secondary">Clear filters</button>
+        </form>
+        <p id="filter-summary" class="hint" role="status"></p>
+        <div id="presets" class="preset-list"></div>
+        <div id="saved-examples" class="preset-list" aria-live="polite"></div>
+      </div>
+      <div class="preview-column">
+        <p id="status" class="status" role="status"></p>
+        <div id="output" class="preview"></div>
+        <div id="copy-fallback" class="copy-fallback" hidden>
+          <label for="copy-fallback-text">Copy manually</label>
+          <textarea id="copy-fallback-text" readonly></textarea>
+        </div>
+      </div>
+    </section>
+    <section id="guidance" class="footer-band" aria-labelledby="guidance-heading">
+      <h2 id="guidance-heading">Current open-source guidance</h2>
+      <div id="current-guidance" class="cards"></div>
+    </section>
+    <section id="contribute" class="footer-band" aria-labelledby="contribute-heading">
+      <h2 id="contribute-heading">Contribute</h2>
+      <p>Found a gap or a bug? Start with the contributing guide, then open an issue or a pull request.</p>
+      <div class="cards">
+        <article class="card"><h3>Contributing guide</h3><p>Local setup, test commands, and pull-request expectations.</p><a href="CONTRIBUTING.md">Read CONTRIBUTING.md</a></article>
+        <article class="card"><h3>Code of conduct</h3><p>How we work together and how to report an incident.</p><a href="CODE_OF_CONDUCT.md">Read CODE_OF_CONDUCT.md</a></article>
+        <article class="card"><h3>Security</h3><p>Private reporting route for vulnerabilities in the static app.</p><a href="SECURITY.md">Read SECURITY.md</a></article>
+        <article class="card"><h3>Changelog</h3><p>What changed, and what is still unreleased.</p><a href="CHANGELOG.md">Read CHANGELOG.md</a></article>
+      </div>
+    </section>
   </main>
   <script type="module" src="src/app.js"></script>
 </body>
