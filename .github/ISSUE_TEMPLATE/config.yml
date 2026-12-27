@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/tarunag10/good-first-issues/blob/main/CONTRIBUTING.md
+    about: Local setup, test commands, and pull request expectations.
+  - name: Security policy
+    url: https://github.com/tarunag10/good-first-issues/blob/main/SECURITY.md
+    about: How to report vulnerabilities privately.
