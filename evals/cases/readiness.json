@@ -1,0 +1,94 @@
+{
+  "suite": "readiness",
+  "cases": [
+    {
+      "id": "readiness-order-duplicates-separators-invariant",
+      "check": "readiness-equal",
+      "filesA": [
+        "README.md",
+        "LICENSE",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        "ACCESSIBILITY.md",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/labels.yml",
+        "ROADMAP.md",
+        "index.html",
+        "docs/getting-started.md"
+      ],
+      "filesB": [
+        "  DOCS\\GETTING-STARTED.MD ",
+        "Index.Html",
+        "roadmap.md",
+        ".github\\labels.yml",
+        ".github\\issue_template\\bug_report.md",
+        "accessibility.md",
+        "code_of_conduct.md",
+        "security.md",
+        "contributing.md",
+        "license",
+        "readme.md",
+        "readme.md"
+      ]
+    },
+    {
+      "id": "full-maintainer-suite-scores-100",
+      "check": "readiness-score",
+      "files": [
+        "README.md",
+        "LICENSE",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        "ACCESSIBILITY.md",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/labels.yml",
+        "ROADMAP.md",
+        "index.html",
+        "docs/getting-started.md"
+      ],
+      "score": 100
+    },
+    {
+      "id": "demo-does-not-match-demolition",
+      "check": "signal",
+      "files": ["README.md", "demolition.md"],
+      "checkId": "screenshots-demo",
+      "present": false
+    },
+    {
+      "id": "demo-matches-hyphenated-clue",
+      "check": "signal",
+      "files": ["README.md", "demo-notes.md"],
+      "checkId": "screenshots-demo",
+      "present": true
+    },
+    {
+      "id": "issue-template-directory-matches-good-first-issue-template",
+      "check": "signal",
+      "files": [".github/ISSUE_TEMPLATE/good-first-issue.md"],
+      "checkId": "issue-templates",
+      "present": true
+    },
+    {
+      "id": "roadmap-matches-prefixed-file",
+      "check": "signal",
+      "files": ["roadmap-notes.md"],
+      "checkId": "roadmap",
+      "present": true
+    },
+    {
+      "id": "good-first-label-matches-pasted-label",
+      "check": "signal",
+      "files": ["good first issue"],
+      "checkId": "good-first-label",
+      "present": true
+    },
+    {
+      "id": "roadmap-and-issue-ids-are-unique",
+      "check": "unique-ids",
+      "files": ["README.md", "LICENSE"]
+    }
+  ]
+}

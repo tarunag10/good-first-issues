@@ -1,0 +1,23 @@
+{
+  "suite": "escaping",
+  "cases": [
+    {
+      "id": "escape-script-tag-with-quotes-and-ampersand",
+      "check": "escape-html",
+      "input": "<script>alert(\"x&y\")</script>",
+      "expect": "&lt;script&gt;alert(&quot;x&amp;y&quot;)&lt;/script&gt;"
+    },
+    {
+      "id": "escape-apostrophe",
+      "check": "escape-html",
+      "input": "it's",
+      "expect": "it&#39;s"
+    },
+    {
+      "id": "escape-nullish-values",
+      "check": "escape-html",
+      "input": null,
+      "expect": ""
+    }
+  ]
+}
