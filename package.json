@@ -11,7 +11,7 @@
     "check": "npm run lint && npm test && npm run evals && npm run build"
   },
   "devDependencies": {
-    "jsdom": "^26.1.0"
+    "jsdom": "^31.3.0"
   },
   "license": "MIT"
 }
